@@ -61,4 +61,7 @@ export const TUNING = {
   rockReach: 3.8,
   rockWarn: 0.5,
   rockHeight: 5,
+  /** Once it has landed it is solid, and low enough to jump onto. */
+  rockW: 1.1,
+  rockH: 0.95,
 } as const;

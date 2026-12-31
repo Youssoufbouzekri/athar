@@ -35,6 +35,8 @@ export class GameSim {
   private noGrab = 0;
   private crumbles: RAPIER.Collider[] = [];
   private fixedLedges: Ledge[] = [];
+  /** Bodies of fallen rocks, by trap id. */
+  private fallen = new Map<string, RAPIER.Collider>();
 
   constructor(readonly level: LevelDef, readonly events: EventBus<GameEvents>, checkpoint = 0, embers?: boolean[]) {
     this.world = new RAPIER.World({ x: 0, y: -T.gravity, z: 0 });
@@ -597,8 +599,11 @@ export class GameSim {
         if (trap.lift <= 0) return;
         const fallen = Math.max(0, trap.t - T.rockWarn);
         trap.lift = Math.max(0, T.rockHeight - 0.5 * T.gravity * fallen * fallen);
-        if (fallen && Math.abs(dx) < 0.7 && up > -0.5 && trap.lift < up + T.height) this.die();
-        if (!trap.lift) this.events.emit('trapLand', { x: def.x });
+        if (fallen && Math.abs(dx) < T.rockW / 2 + T.radius && up > -0.5 && trap.lift < up + T.height) this.die();
+        if (!trap.lift) {
+          this.fallen.set(def.id, this.addFixed({ x: def.x, y: def.y + T.rockH / 2, w: T.rockW, h: T.rockH, d: 2 }));
+          this.events.emit('trapLand', { x: def.x });
+        }
       }
     });
   }
@@ -689,6 +694,7 @@ export class GameSim {
     const s = this.state;
     return [
       ...this.fixedLedges,
+      ...(this.level.traps ?? []).filter((d) => this.fallen.has(d.id)).map((d) => ({ id: d.id, x0: d.x - T.rockW / 2, x1: d.x + T.rockW / 2, top: d.y + T.rockH })),
       ...(this.level.crumbles ?? []).filter((_, i) => !s.crumbles[i].fallen),
       ...s.movables.map((b) => ({ id: b.id, x0: b.x - b.w / 2, x1: b.x + b.w / 2, top: b.y + b.h / 2 })),
       ...s.shadows.filter((h) => h.solid).map((h) => ({ id: h.id, x0: h.x0, x1: h.x1, top: h.y })),
@@ -773,6 +779,8 @@ export class GameSim {
     s.lamps.forEach((l) => { if (l.at !== undefined) l.on = at.x >= l.at; });
     s.shades.forEach((h, i) => { h.x = h.prevX = this.level.shades![i].x; h.hunting = false; });
     s.chase = { active: false, x: at.x - 60 };
+    this.fallen.forEach((c) => this.world.removeCollider(c, false));
+    this.fallen.clear();
     s.traps.forEach((t) => { t.t = 0; t.lift = t.kind === 'rock' ? T.rockHeight : 0; });
     s.dead = false;
     this.events.emit('respawn');

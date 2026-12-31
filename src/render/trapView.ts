@@ -71,13 +71,21 @@ export class TrapView {
 
   private boulder(def: TrapDef, i: number) {
     const r = 0.6, stone = new THREE.Group();
-    const g = new THREE.DodecahedronGeometry(r, 0);
-    this.add(stone, g, this.rock).scale.set(1.15, 1, 1);
+    // Lumpy all round, but cut flat where he stands on it and where it meets the ground.
+    const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, half = T.rockH / 2;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k), y = p.getY(k), z = p.getZ(k);
+      // Depends only on position, so corners shared between faces stay joined.
+      const lump = 1.08 + 0.13 * Math.sin(x * 9 + i) * Math.sin(y * 11 + 2) + 0.09 * Math.sin(z * 14 + x * 6);
+      p.setXYZ(k, x * lump * 0.96, Math.max(-half, Math.min(half, y * lump)), z * lump);
+    }
+    g.computeVertexNormals();
+    this.add(stone, g, this.rock);
     this.group.add(stone);
     const rope = this.add(this.group, new THREE.CylinderGeometry(0.025, 0.025, 8, 5), this.iron, def.x, def.y + T.rockHeight + r * 2 + 4, 0);
     this.parts.push((s) => {
       const trap = s.traps[i], waiting = trap.t > 0 && trap.t < T.rockWarn;
-      stone.position.set(def.x + (waiting ? Math.sin(trap.t * 70) * 0.05 : 0), def.y + trap.lift + r * 0.85, 0);
+      stone.position.set(def.x + (waiting ? Math.sin(trap.t * 70) * 0.05 : 0), def.y + trap.lift + T.rockH / 2, 0);
       rope.visible = trap.t < T.rockWarn;
     });
   }

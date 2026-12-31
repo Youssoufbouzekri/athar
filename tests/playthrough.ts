@@ -27,7 +27,8 @@ class Bot {
       const ahead = (kind: string, near: number, far: number) => traps.some((t) => t.kind === kind && Math.abs(t.y - this.p.y) < 1 && (t.x - this.p.x) * way > near && (t.x - this.p.x) * way < far);
       // Runs under rocks, and jumps jaws and saws.
       const hurry = way > 0 && ahead('rock', -1.5, 4.5);
-      const jump = this.p.grounded && (ahead('jaws', 0.6, 1.3) || ahead('saw', 0.6, 1.3));
+      const landed = this.s.traps.some((t, i) => t.kind === 'rock' && t.t > 0 && !t.lift && (traps[i].x - this.p.x) * way > 0.6 && (traps[i].x - this.p.x) * way < 1.5 && Math.abs(traps[i].y - this.p.y) < 0.5);
+      const jump = this.p.grounded && (landed || ahead('jaws', 0.6, 1.3) || ahead('saw', 0.6, 1.3));
       this.tick({ move: way, run: hurry || (run && Math.abs(this.p.x - x) > 0.8), jump, jumpPressed: jump });
       if (jump) while (max-- > 0 && !this.s.dead) { this.tick({ move: way, run: hurry, jump: true }); if (this.p.grounded) break; }
     }
@@ -151,6 +152,16 @@ test('trap: a falling rock catches a walker, not a runner or someone who waits',
   assert.ok(!run.b.deaths && run.b.p.x > run.t.x + 1.5, 'runner died');
   wait.b.go(wait.t.x + 2);
   assert.ok(!wait.b.deaths, 'waiting did not help');
+});
+test('trap: a fallen rock is solid, can be stood on, and clears on retry', () => {
+  const { b, t } = beside(1, 'rock', 3);
+  b.tick({}, 90);
+  for (let i = 0; i < 90; i++) b.tick({ move: 1 });
+  assert.ok(b.p.x < t.x - 0.7, `walked through it, at ${b.p.x}`);
+  b.hop(b.p.x - 0.4, t.x);
+  near(b.p.y, t.y + 0.95);
+  (b.sim as unknown as { die(): void }).die(); b.tick({}, 70);
+  assert.equal(b.s.traps[t.i].lift, 5, 'still down after a retry');
 });
 test('trap: a saw can be waited out', () => {
   const { b, t } = beside(3, 'saw', 1.5);
