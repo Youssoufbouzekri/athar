@@ -10,7 +10,9 @@ npm run build    # type-checks and writes dist/
 ```
 
 ## Controls
-A/D or arrows walk, Shift run, Space jump, F or Q dash, E lantern and levers, H help, R retry, Esc or P pause.
+A/D or arrows walk, Shift run, Space jump, Space again in the air (or F or Q) to dash, E lantern and levers, H help, R retry, Esc or P pause.
+
+On touch screens, hold an arrow to run (a short tap walks) and tap Jump twice to dash.
 
 ## Chapters
 | | Place | Idea |

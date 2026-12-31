@@ -110,7 +110,7 @@ async function boot() {
   });
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  for (const [id, action] of [['tLeft', 'left'], ['tRight', 'right'], ['tRun', 'run'], ['tJump', 'jump'], ['tUse', 'interact'], ['tDash', 'dash']] as const) {
+  for (const [id, action] of [['tLeft', 'left'], ['tRight', 'right'], ['tJump', 'jump'], ['tUse', 'interact'], ['tDash', 'dash']] as const) {
     input.bindButton(document.getElementById(id)!, action);
   }
 

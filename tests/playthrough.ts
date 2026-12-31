@@ -92,6 +92,15 @@ test('feel: jump apex is about 2 m, and one dash per jump', () => {
   assert.equal(n, 1);
 });
 
+test('feel: a second jump press in the air dashes, once', () => {
+  const b = new Bot(0); let n = 0; b.events.on('dash', () => n++);
+  b.tick({ jump: true, jumpPressed: true }); b.tick({ jump: true }, 12);
+  assert.equal(n, 0);
+  b.tick({ jump: true, jumpPressed: true }); b.tick({ jump: true }, 12);
+  b.tick({ jump: true, jumpPressed: true }); b.tick({ jump: true }, 60);
+  assert.equal(n, 1);
+});
+
 // --- Body: what the animation relies on ---------------------------------------
 
 test('body: he climbs a wall in stages, without jumping through space', () => {

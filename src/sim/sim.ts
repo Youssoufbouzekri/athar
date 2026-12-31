@@ -144,10 +144,11 @@ export class GameSim {
     p.vx = approach(p.vx, target, rate * dt);
     if (move && !p.dashing) p.facing = move > 0 ? 1 : -1;
 
-    // Dash: a short level burst, once per jump.
+    // Dash: a short level burst, once per jump. A second jump press in the air does it too.
     this.dashWait -= dt;
     if (p.grounded) this.airDashed = false;
-    if (input.dashPressed && this.dashWait <= 0 && !this.airDashed && !pushing) {
+    const airJump = input.jumpPressed && !p.grounded && (this.jumping || this.sinceGround >= T.coyote);
+    if ((input.dashPressed || airJump) && this.dashWait <= 0 && !this.airDashed && !pushing) {
       this.dashLeft = T.dashTime;
       this.dashWait = T.dashCooldown;
       this.airDashed = !p.grounded;
