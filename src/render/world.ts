@@ -275,13 +275,13 @@ export class World {
     const w = this.x1 - this.x0 + 40, cx = (this.x0 + this.x1) / 2;
     const g = new THREE.PlaneGeometry(w, 60, 90, 24).rotateX(-Math.PI / 2);
     const p = g.attributes.position, r = rng(5);
-    for (let i = 0; i < p.count; i++) p.setY(i, (r() - 0.5) * 0.55);
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getZ(i) > 29.9 ? 0 : (r() - 0.5) * 0.55); // A level near edge, so no crack shows above the pits.
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat);
     m.position.set(cx, -0.3, -34.5);
     // Closes the view through the pits.
     const deep = new THREE.Mesh(new THREE.PlaneGeometry(w, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(this.t.hazeHigh).multiplyScalar(0.35), fog: false }));
-    deep.position.set(cx, -9.35, -4.7);
+    deep.position.set(cx, -9.3, -4.5);
     this.group.add(m, deep);
   }
 

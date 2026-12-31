@@ -4,7 +4,7 @@ import { block, cliff, curb, hung, log, plank, rock, ruin, stone, swing, trap } 
 /** Tutorial. One idea at a time, each one needed to go on. */
 const firstLight: LevelDef = {
   name: 'First Light', theme: 'forest', intro: 'Learn to walk, and to leave your light behind.', killY: -7,
-  ground: [{ x0: -14, x1: 22, top: 0 }, { x0: 26.8, x1: 38, top: 0 }, { x0: 45.6, x1: 60.5, top: 0 }, { x0: 60.5, x1: 78, top: 4 }, { x0: 89, x1: 105, top: 4 }, { x0: 105, x1: 128, top: 9.4 }],
+  ground: [{ x0: -14, x1: 22, top: 0 }, { x0: 26.8, x1: 38, top: 0 }, { x0: 42.4, x1: 60.5, top: 0 }, { x0: 60.5, x1: 78, top: 4 }, { x0: 89, x1: 105, top: 4 }, { x0: 105, x1: 128, top: 9.4 }],
   solids: [cliff(-8), log(8), rock(14), ruin(32.4, 0, 1.8, 2.6), stone(54), stone(74, 4), stone(96.6, 4)],
   lanternStart: { x: 2.4, y: 0 },
   walls: [{ x0: 48, x1: 66, top: 8 }, { x0: 66, x1: 92, top: 11.5 }, { x0: 92, x1: 110, top: 13.5 }],
@@ -19,13 +19,13 @@ const firstLight: LevelDef = {
     { x0: -5, x1: 5, delay: 6, text: '[A] [D] to walk', touch: 'Use the arrows to walk' },
     { x0: 1.2, x1: 26, when: 'placed', delay: 4, text: 'Pick up the lantern with [E]', touch: 'Pick up the lantern: tap [Lantern]' },
     { x0: 27, x1: 31.6, delay: 7, text: 'Jump at it and keep moving toward it: he will catch the edge.' },
-    { x0: 33.4, x1: 45, delay: 6, text: 'Run, jump, then [Space] again to dash.', touch: 'Hold the arrow, then tap [Jump] twice.' },
+    { x0: 33.4, x1: 42, delay: 6, text: 'Run, then [Space] to jump.', touch: 'Keep holding the arrow, then tap [Jump].' },
     { x0: 45, x1: 60.4, when: 'held', delay: 6, text: 'Stand on the glowing mark and press [E].', touch: 'Stand on the glowing mark and tap [Lantern].' },
     { x0: 64, x1: 88, when: 'held', delay: 16, text: 'Watch the dotted line. Set the light where the ledge helps.' },
   ],
   help: [
     { x0: -20, x1: 26, text: 'Go right. Hold [Shift] to run and [Space] to jump the gap.' },
-    { x0: 26, x1: 45.6, text: 'Climb the ruin by jumping at it. Then hold [Shift], jump at the edge, and press [Space] again at the top of the jump.' },
+    { x0: 26, x1: 45.6, text: 'Climb the ruin by jumping at it. Then hold [Shift] and jump at the edge of the gap.' },
     { x0: 45.6, x1: 60.5, text: 'Press [E] on the glowing mark. Then jump: stone, shadow, terrace.' },
     { x0: 60.5, x1: 88, text: 'Set the lantern about two and a half steps left of the stone. Then: stone, shadow, far side.' },
     { x0: 88, x1: 105, text: 'Light the stone from two and a half steps to its left. Climb stone and shadow, then jump at the high wall and hold toward it.' },

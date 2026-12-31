@@ -202,16 +202,16 @@ test('0: beaten from start to finish', () => {
   assert.ok(b.s.lantern.placed); b.go(2.4); b.recall();
   b.hop(6.3, 8); near(b.p.y, 0.8); b.go(10); b.hop(12, 14); near(b.p.y, 1.1);
   b.leap(21.8); near(b.p.y, 0); assert.ok(b.p.x > 26.5);
-  assert.ok(b.climb(30.6), 'no climb'); near(b.p.y, 2.6); b.go(34.6); b.leap(37.8, { dash: 22 }); near(b.p.y, 0); assert.ok(b.p.x > 45, `dash fell short ${b.p.x}`);
+  assert.ok(b.climb(30.6), 'no climb'); near(b.p.y, 2.6); b.go(34.6); b.leap(37.6); near(b.p.y, 0); assert.ok(b.p.x > 42.4, `jump fell short ${b.p.x}`);
   b.go(52.1); const v = { ...b.s.previews[0] }; b.lantern(); near(b.s.shadows[0].x0, v.x0, 0.01); near(b.s.shadows[0].y, v.y, 0.01);
   b.hop(52.8, 54); near(b.p.y, 1.2); b.leap(54.4); near(b.p.y, 2.86); b.leap(last(b).x1 - 0.1); near(b.p.y, 4);
   b.recall(); b.go(71.4); b.lantern(); b.hop(72.8, 74); near(b.p.y, 5.2); b.leap(74.4); near(b.p.y, 6.86); b.leap(last(b).x1 - 0.1); near(b.p.y, 4); assert.ok(b.p.x > 88.6);
   b.recall(); b.go(94.1); b.lantern(); b.hop(95.4, 96.6); near(b.p.y, 5.2); b.leap(97); near(b.p.y, 6.86); assert.ok(b.climb(last(b).x1 - 0.2), 'no climb'); near(b.p.y, 9.4);
   b.go(117); assert.ok(b.s.needsLantern && !b.s.finished); b.recall(); assert.ok(b.s.finished); assert.equal(b.deaths, 0);
 });
-test('0: walking cannot clear the first gap, running cannot clear the second', () => {
+test('0: walking cannot clear either gap', () => {
   const a = new Bot(0); a.hop(6.3, 8); a.go(10); a.hop(12, 14); a.leap(21.9, { run: false }); assert.ok(a.s.dead || a.p.y < 0);
-  const b = new Bot(0, 1); b.climb(30.6); b.leap(37.9); assert.ok(b.s.dead || b.p.y < 0, `at ${b.p.x}`);
+  const b = new Bot(0, 1); b.climb(30.6); b.leap(37.9, { run: false }); assert.ok(b.s.dead || b.p.y < 0, `at ${b.p.x}`);
 });
 test('0: dashing cannot skip the shadow pit or the last wall', () => {
   for (let f = 0; f < 60; f += 3) { const b = new Bot(0, 3); b.hop(72.8, 74); b.leap(74.5, { dash: f }); assert.ok(b.s.dead || b.p.y < 3.5 || b.p.x < 88.5, `pit skipped at ${f}`); }
