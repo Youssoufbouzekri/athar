@@ -12,6 +12,7 @@ import { LanternView } from './lanternView';
 import { LevelView } from './levelView';
 import { Particles } from './particles';
 import { ShadowView } from './shadowView';
+import { TrapView } from './trapView';
 import { Stage } from './stage';
 import { THEMES, type Theme } from './themes';
 import { World } from './world';
@@ -25,7 +26,7 @@ export const CHARACTER_MODEL: GltfOptions | null = null;
 } */
 
 /** What changes with each level. */
-interface Place { root: THREE.Group; level: LevelView; world: World; dangers: Dangers; shadows: ShadowView; particles: Particles; ending?: Ending; theme: Theme }
+interface Place { root: THREE.Group; level: LevelView; world: World; dangers: Dangers; traps: TrapView; shadows: ShadowView; particles: Particles; ending?: Ending; theme: Theme }
 
 /** Draws a SimState. Never changes it. */
 export class GameView {
@@ -78,9 +79,9 @@ export class GameView {
     }
     const t = THEMES[level.theme], root = new THREE.Group();
     const particles = new Particles(t.hazeLow), last = level.ground.at(-1)!;
-    this.place = { root, level: new LevelView(level, t), world: new World(level, t), dangers: new Dangers(level.shades ?? [], !!level.chase), shadows: new ShadowView(level, particles), particles, theme: t, ending: level.ending && new Ending(level.ending.ring, last.top) };
+    this.place = { root, level: new LevelView(level, t), world: new World(level, t), dangers: new Dangers(level.shades ?? [], !!level.chase), traps: new TrapView(level.traps ?? []), shadows: new ShadowView(level, particles), particles, theme: t, ending: level.ending && new Ending(level.ending.ring, last.top) };
     if (this.place.ending) root.add(this.place.ending.group);
-    root.add(this.place.level.group, this.place.world.group, this.place.dangers.group, this.place.shadows.group, this.place.particles.group);
+    root.add(this.place.level.group, this.place.world.group, this.place.dangers.group, this.place.traps.group, this.place.shadows.group, this.place.particles.group);
     this.stage.scene.add(root);
     this.stage.setTheme(t);
     this.moon.color.set(t.moon); this.moon.intensity = t.moonPower;
@@ -109,6 +110,8 @@ export class GameView {
     events.on('shadowForm', ({ size, x }) => at((p) => { if (Math.abs(x - p.x) < 12) this.rig.shake(0.018 * size); })());
     events.on('ending', ({ beat }) => { if (beat === 'night') this.rig.shake(0.3); });
     events.on('death', () => this.rig.shake(0.2));
+    events.on('trap', ({ kind, x }) => at((p, fx) => { if (kind === 'jaws') fx.burst(x, p.y + 0.2, 0.4, 14, 2.2); })());
+    events.on('trapLand', ({ x }) => at((p, fx) => { for (let i = 0; i < 6; i++) fx.puff(x - 0.9 + i * 0.36, p.y, 2, 1.2); if (Math.abs(x - p.x) < 12) this.rig.shake(0.22); })());
     events.on('chase', ({ active }) => { if (active) this.rig.shake(0.35); });
   }
 
@@ -127,7 +130,7 @@ export class GameView {
 
   render(s: SimState, alpha: number, dt: number) {
     this.state = s;
-    const p = s.player, { level, world, dangers, shadows, particles, ending, theme } = this.place;
+    const p = s.player, { level, world, traps, dangers, shadows, particles, ending, theme } = this.place;
     this.weather(s, dt);
     const block = p.pushing ? s.movables.find((b) => b.id === p.pushing) : undefined;
     this.character.update(dt, {
@@ -138,6 +141,7 @@ export class GameView {
     shadows.update(dt, s);
     level.update(dt, s, alpha);
     dangers.update(dt, s, alpha);
+    traps.update(s, dt);
     particles.update(dt);
     this.rig.update(dt, s, alpha);
     world.update(this.stage.camera, s.time);

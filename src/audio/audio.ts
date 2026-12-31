@@ -59,6 +59,17 @@ export class GameAudio {
     on('lamp', ({ on: lit }) => { this.tone(lit ? 660 : 330, 0.05, lit ? 1.4 : 0.6, 'sine', lit ? 664 : 220); this.hit(0.1, 0.08, 3200, 'bandpass'); });
     on('plate', ({ down }) => { this.hit(0.24, 0.12, down ? 240 : 380, 'lowpass'); this.tone(down ? 88 : 120, 0.14, 0.2, 'sine', 60); });
     on('lever', () => { this.hit(0.2, 0.05, 1900, 'bandpass'); this.later(0.07, () => { this.hit(0.3, 0.13, 420, 'bandpass'); this.tone(98, 0.2, 0.3, 'triangle', 70); }); });
+    on('trap', ({ kind, x }) => {
+      const near = clamp(1.2 - Math.abs(x - this.ear) / 12, 0, 1);
+      if (!near) return;
+      if (kind === 'jaws') { this.hit(0.5 * near, 0.09, 2600, 'bandpass'); this.tone(520, 0.12 * near, 0.35, 'sawtooth', 130); this.hit(0.3 * near, 0.2, 260, 'lowpass'); }
+      else if (kind === 'saw') { this.tone(170, 0.05 * near, 1, 'sawtooth', 240); this.hit(0.09 * near, 0.9, 3400, 'bandpass', 4200); }
+      else { this.hit(0.3 * near, 0.7, 300, 'lowpass', 120); this.tone(70, 0.14 * near, 0.6, 'triangle', 55); }
+    });
+    on('trapLand', ({ x }) => {
+      const near = clamp(1.2 - Math.abs(x - this.ear) / 14, 0, 1);
+      if (near) { this.hit(0.6 * near, 0.6, 320, 'lowpass', 70); this.tone(52, 0.35 * near, 0.7, 'sine', 30); }
+    });
     on('crumble', () => { this.hit(0.3, 0.5, 520, 'lowpass', 130); for (let i = 0; i < 7; i++) this.later(0.1 + Math.random() * 0.6, () => this.hit(0.1, 0.05, 700 + Math.random() * 1400, 'bandpass')); });
     on('ember', () => [0, 5, 12].forEach((n, i) => this.tone(this.place.root * 16 * 2 ** (n / 12), 0.045, 1.1, 'sine', undefined, i * 0.07)));
     on('hunt', () => { this.hit(0.2, 0.5, 2600, 'bandpass', 900); this.tone(190, 0.07, 0.6, 'sawtooth', 90); });
@@ -160,6 +171,8 @@ export class GameAudio {
 
     // Chains and cranes keep time with the stones they carry.
     let chain = 0;
+    // The wind rises and falls, never quite the same twice.
+    set('wind', this.place.wind * (1 + 0.45 * Math.sin(s.time * 0.37) + 0.25 * Math.sin(s.time * 0.91)), 0.5);
     s.movers.forEach((m) => {
       const v = m.x - m.prevX + (m.y - m.prevY), way = Math.sign(v);
       if (way && way !== this.moverWay.get(m.id)) { if (this.moverWay.has(m.id) && near(m.x) > 0.1) { this.hit(0.13 * near(m.x), 0.16, 1500, 'bandpass', 700); this.tone(196, 0.035 * near(m.x), 0.7, 'triangle', 188); } this.moverWay.set(m.id, way); }
@@ -202,7 +215,9 @@ export class GameAudio {
     if (p.rain) { for (let i = 0; i < 3; i++) this.tone(900 + Math.random() * 900, 0.02, 0.12, 'sine', 700, i * 0.3 * Math.random()); return; }
     if (p.fire) { for (let i = 0; i < 6; i++) this.later(Math.random(), () => this.hit(0.05, 0.02, 1800 + Math.random() * 2600, 'bandpass')); return; }
     if (p.machine) { this.tone(f * 3, 0.016, 1.5, 'triangle', f * 2.4); this.hit(0.03, 0.2, 2400, 'bandpass', 1500); return; }
+    // Somewhere a branch strains.
     this.tone(f, 0.02, 1.3, 'sawtooth', f * 0.72);
+    for (let i = 0; i < 4; i++) this.later(0.2 + i * 0.09 * Math.random(), () => this.hit(0.025, 0.03, 500 + Math.random() * 500, 'bandpass'));
   }
 
   private closing(beat: 'start' | 'night' | 'part' | 'walk') {

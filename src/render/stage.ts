@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { float, fog, hash, mix, pass, positionWorld, screenCoordinate, screenUV, time, uniform, vec4 } from 'three/tsl';
+import { dot, float, fog, hash, mix, pass, positionWorld, screenCoordinate, screenUV, smoothstep, time, uniform, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { clamp } from '../core/math';
 import type { Theme } from './themes';
@@ -18,6 +18,8 @@ export class Stage {
   private slow = 0;
   private fast = 0;
   private avg = 1 / 60;
+  /** Phones and tablets draw fewer pixels, to stay smooth and cool. */
+  private maxRatio = matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75;
 
   constructor(private readonly host: HTMLElement, forceWebGL = false) {
     this.renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL, powerPreference: 'high-performance' });
@@ -52,11 +54,20 @@ export class Stage {
     const scenePass = pass(this.scene, this.camera, { samples: 4 });
     const image = scenePass.getTextureNode('output');
     const glow = bloom(image, 0.55, 0.6, 0.85);
+    // Near black and white, so that firelight is the one colour left. Only strongly
+    // warm light keeps it: the lantern, embers, amber shadows and the red scarf.
+    const grade = (c: typeof image.rgb) => {
+      const grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      const warmth = c.r.sub(c.b).div(c.r.add(0.001)).clamp(0, 1);
+      const colour = mix(vec3(grey), c, mix(float(0.1), float(0.9), smoothstep(0.5, 0.85, warmth).mul(smoothstep(0.02, 0.14, c.r))));
+      // Deeper blacks, so the foreground reads as silhouette against the mist.
+      return colour.mul(mix(float(0.7), float(1), smoothstep(0, 0.42, grey)));
+    };
     const centre = screenUV.sub(0.5);
-    const vignette = float(1).sub(centre.dot(centre).mul(1.0)).clamp(0, 1);
-    const grain = hash(screenCoordinate.x.add(screenCoordinate.y.mul(1873)).add(time.mul(60).floor().mul(37))).sub(0.5).mul(0.016);
+    const vignette = float(1).sub(centre.dot(centre).mul(1.45)).clamp(0, 1);
+    const grain = hash(screenCoordinate.x.add(screenCoordinate.y.mul(1873)).add(time.mul(60).floor().mul(37))).sub(0.5).mul(0.022);
     this.pipeline = new THREE.RenderPipeline(this.renderer);
-    this.pipeline.outputNode = vec4(image.rgb.add(glow.rgb).mul(vignette).add(grain.mul(vignette)).max(0), 1);
+    this.pipeline.outputNode = vec4(grade(image.rgb.add(glow.rgb)).mul(vignette).add(grain.mul(vignette)).max(0), 1);
     this.resize();
     new ResizeObserver(() => this.resize()).observe(this.host);
   }
@@ -65,7 +76,7 @@ export class Stage {
 
   private resize() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75) * this.scale);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.maxRatio) * this.scale);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();

@@ -22,6 +22,9 @@ export interface GameEvents {
   ember: { index: number };
   chase: { active: boolean };
   hunt: void;
+  /** Jaws snapping, a saw coming out, or a rock set loose. */
+  trap: { kind: 'jaws' | 'saw' | 'rock'; x: number };
+  trapLand: { x: number };
   checkpoint: { index: number };
   death: void;
   respawn: void;

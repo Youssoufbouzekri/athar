@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { EventBus, type GameEvents } from '../src/core/events';
 import { LEVELS } from '../src/levels';
+import { PRACTICE } from '../src/levels/practice';
 import { GameSim, initPhysics } from '../src/sim/sim';
 import type { SimInput } from '../src/sim/types';
 
@@ -21,7 +22,15 @@ class Bot {
   shadow(id: string) { return this.s.shadows.find((h) => h.id.endsWith(id))!; }
   tick(i: Partial<SimInput> = {}, n = 1) { for (let k = 0; k < n; k++) this.sim.step(1 / 60, { ...none, ...i }); }
   go(x: number, run = false, max = 1500) {
-    while (Math.abs(this.p.x - x) > 0.09 && max-- > 0) this.tick({ move: Math.sign(x - this.p.x), run: run && Math.abs(this.p.x - x) > 0.8 });
+    while (Math.abs(this.p.x - x) > 0.09 && max-- > 0) {
+      const way = Math.sign(x - this.p.x), traps = LEVELS[this.level].traps ?? [];
+      const ahead = (kind: string, near: number, far: number) => traps.some((t) => t.kind === kind && Math.abs(t.y - this.p.y) < 1 && (t.x - this.p.x) * way > near && (t.x - this.p.x) * way < far);
+      // Runs under rocks, and jumps jaws and saws.
+      const hurry = way > 0 && ahead('rock', -1.5, 4.5);
+      const jump = this.p.grounded && (ahead('jaws', 0.6, 1.3) || ahead('saw', 0.6, 1.3));
+      this.tick({ move: way, run: hurry || (run && Math.abs(this.p.x - x) > 0.8), jump, jumpPressed: jump });
+      if (jump) while (max-- > 0 && !this.s.dead) { this.tick({ move: way, run: hurry, jump: true }); if (this.p.grounded) break; }
+    }
   }
   /** Moves right until `edge`, jumps, and keeps going until landing. */
   leap(edge: number, o: Leap = {}) {
@@ -101,6 +110,56 @@ test('feel: a second jump press in the air dashes, once', () => {
   assert.equal(n, 1);
 });
 
+// --- Quick start -------------------------------------------------------------
+
+test('quick start: every step can be done, and it finishes', () => {
+  LEVELS.push(PRACTICE);
+  try {
+    const b = new Bot(LEVELS.length - 1);
+    b.go(4); b.hop(9.6, 14); b.go(21.6); b.lantern(); b.hop(22.85, 23.5); b.hop(24, 26); b.leap(29, { run: false });
+    near(b.p.y, 4);
+    b.recall(); b.finish(); assert.equal(b.deaths, 0);
+  } finally { LEVELS.pop(); }
+});
+
+// --- Traps -------------------------------------------------------------------
+const trapAt = (level: number, kind: string) => { const d = LEVELS[level].traps!.find((t) => t.kind === kind)!; return { ...d, i: LEVELS[level].traps!.indexOf(d) }; };
+const beside = (level: number, kind: string, back: number) => {
+  const t = trapAt(level, kind), b = new Bot(level);
+  b.sim.dispose();
+  const points = LEVELS[level].checkpoints.filter((c) => c.x <= t.x - back && Math.abs(c.y - t.y) < 0.1);
+  b.sim = new GameSim(LEVELS[level], b.events, LEVELS[level].checkpoints.indexOf(points.at(-1)!));
+  for (let i = 0; i < 900 && b.p.x < t.x - back; i++) b.tick({ move: 1 });
+  assert.ok(b.p.x >= t.x - back - 0.1 && !b.deaths, 'never reached the trap');
+  return { b, t };
+};
+test('trap: jaws kill a walker, spare a jumper, and reset', () => {
+  const { b, t } = beside(1, 'jaws', 1.2);
+  for (let i = 0; i < 60 && !b.s.dead; i++) b.tick({ move: 1 });
+  assert.ok(b.s.dead, 'walked through');
+  b.tick({}, 70);
+  assert.equal(b.s.traps[t.i].t, 0);
+  while (b.p.x < t.x - 1.1) b.tick({ move: 1 });
+  b.tick({ move: 1, jump: true, jumpPressed: true });
+  for (let i = 0; i < 60; i++) b.tick({ move: 1, jump: true });
+  assert.ok(!b.s.dead && b.p.x > t.x + 1, 'did not clear');
+});
+test('trap: a falling rock catches a walker, not a runner or someone who waits', () => {
+  const walk = beside(1, 'rock', 4), run = beside(1, 'rock', 4), wait = beside(1, 'rock', 3);
+  for (let i = 0; i < 150; i++) { walk.b.tick({ move: walk.b.p.x < walk.t.x + 2 ? 1 : 0 }); run.b.tick({ move: run.b.p.x < run.t.x + 2 ? 1 : 0, run: true }); wait.b.tick(); }
+  assert.ok(walk.b.deaths, 'walker survived');
+  assert.ok(!run.b.deaths && run.b.p.x > run.t.x + 1.5, 'runner died');
+  wait.b.go(wait.t.x + 2);
+  assert.ok(!wait.b.deaths, 'waiting did not help');
+});
+test('trap: a saw can be waited out', () => {
+  const { b, t } = beside(3, 'saw', 1.5);
+  b.until(() => b.s.traps[t.i].lift > 0.3);
+  b.until(() => b.s.traps[t.i].lift === 0);
+  for (let i = 0; i < 40; i++) b.tick({ move: 1, run: true });
+  assert.ok(!b.s.dead && b.p.x > t.x + 1, 'caught by the saw');
+});
+
 // --- Body: what the animation relies on ---------------------------------------
 
 test('body: he climbs a wall in stages, without jumping through space', () => {
@@ -174,7 +233,7 @@ const pushLeft = (b: Bot, to: number) => { const m = b.s.movables[2]; b.climb(m.
 const hopLeft = (b: Bot, edge: number, to: number) => b.hop(edge, to);
 test('1: beaten from start to finish', () => {
   const b = new Bot(1);
-  b.hop(5.3, 7); b.go(9); b.hop(11, 13); b.leap(19.8); assert.ok(b.p.x > 24.7); b.leap(37.8); assert.ok(b.p.x > 42.7);
+  b.hop(5.3, 7); b.go(9); b.hop(11, 13); b.leap(19.8); assert.ok(b.p.x > 24.7); b.go(35, true); b.leap(37.8); assert.ok(b.p.x > 42.7);
   b.hop(47, 49.4); b.push(50, 61); b.go(58.5); b.lantern(); b.hop(59.75, 61); b.leap(61.4); b.leap(b.shadow('block51.5').x1 - 0.1); near(b.p.y, 5.2);
   b.recall(); b.go(74); b.hop(75.3, 77); b.hop(85.6, 87.8); b.push(88.4, 96.8);
   b.go(93.6); b.lantern(); b.hop(95.6, 96.8); b.hop(96.9, 98.7); if (b.p.y < 7) near(b.p.y, 6.4);

@@ -1,4 +1,4 @@
-import type { LightKind, MovableDef, MoverDef, SolidDef } from '../sim/types';
+import type { LightKind, MovableDef, MoverDef, SolidDef, TrapDef, TrapKind } from '../sim/types';
 import { TUNING as T } from '../sim/tuning';
 
 /** Small builders, so level files read like a list of places. `y` is always the floor height. */
@@ -19,3 +19,5 @@ export const hung = (x: number, top: number, w: number, casts: LightKind, z: num
 export const swing = (x: number, low: number, high: number, w: number, period: number, o: { dx?: number; phase?: number } = {}): MoverDef => ({
   id: `swing${x}`, x, y: (low + high) / 2 - 0.4, w, h: 0.8, d: 0.8, z: T.hungZ, casts: 'lantern', dx: o.dx ?? 0, dy: (high - low) / 2, period, phase: o.phase, reach: 13,
 });
+
+export const trap = (kind: TrapKind, x: number, y = 0): TrapDef => ({ id: `${kind}${x}`, kind, x, y });

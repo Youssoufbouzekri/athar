@@ -82,6 +82,7 @@ export class GameSim {
       plates: (level.plates ?? []).map((p) => ({ id: p.id, down: false, left: 0 })),
       gates: (level.gates ?? []).map((g) => ({ id: g.id, open: 0 })),
       shades: (level.shades ?? []).map((s) => ({ id: s.id, x: s.x, y: s.y, prevX: s.x, dir: 1, lit: false, hunting: false, kind: s.kind ?? 'shade' })),
+      traps: (level.traps ?? []).map((d) => ({ id: d.id, kind: d.kind, t: 0, lift: d.kind === 'rock' ? T.rockHeight : 0 })),
       levers: (level.levers ?? []).map((l) => ({ id: l.id, on: false })),
       crumbles: (level.crumbles ?? []).map((c) => ({ id: c.id, t: 0, fallen: false, y: c.top })),
       ending: null,
@@ -130,6 +131,7 @@ export class GameSim {
     this.world.step();
     this.syncBlocks();
     this.updateShades(dt);
+    this.updateTraps(dt);
     this.updateChase(dt);
     this.checkTriggers();
   }
@@ -565,6 +567,42 @@ export class GameSim {
     });
   }
 
+  private updateTraps(dt: number) {
+    const s = this.state, p = s.player;
+    this.level.traps?.forEach((def, i) => {
+      const trap = s.traps[i], dx = p.x - def.x, up = p.y - def.y;
+      if (def.kind === 'jaws') {
+        if (trap.t) trap.t += dt;
+        else if (Math.abs(dx) < 0.45 && up > -0.2 && up < 0.2) {
+          trap.t = 1e-3;
+          this.events.emit('trap', { kind: 'jaws', x: def.x });
+          this.die();
+        }
+      } else if (def.kind === 'saw') {
+        // Out for a little over half of each cycle, sunk for the rest.
+        const wave = Math.sin((s.time / T.sawPeriod) * Math.PI * 2);
+        const was = trap.lift;
+        trap.lift = clamp(wave * 2 + 0.3, 0, 1) * T.sawLift;
+        if (!was && trap.lift && Math.abs(dx) < 9) this.events.emit('trap', { kind: 'saw', x: def.x });
+        if (trap.lift > 0.2 && Math.abs(dx) < 0.55 && up > -0.6 && up < trap.lift + 0.15) this.die();
+      } else {
+        if (!trap.t) {
+          if (dx > -T.rockReach && dx < 0 && Math.abs(up) < 2.5) {
+            trap.t = 1e-3;
+            this.events.emit('trap', { kind: 'rock', x: def.x });
+          }
+          return;
+        }
+        trap.t += dt;
+        if (trap.lift <= 0) return;
+        const fallen = Math.max(0, trap.t - T.rockWarn);
+        trap.lift = Math.max(0, T.rockHeight - 0.5 * T.gravity * fallen * fallen);
+        if (fallen && Math.abs(dx) < 0.7 && up > -0.5 && trap.lift < up + T.height) this.die();
+        if (!trap.lift) this.events.emit('trapLand', { x: def.x });
+      }
+    });
+  }
+
   private updateChase(dt: number) {
     const def = this.level.chase, { chase, player: p } = this.state;
     if (!def) return;
@@ -735,6 +773,7 @@ export class GameSim {
     s.lamps.forEach((l) => { if (l.at !== undefined) l.on = at.x >= l.at; });
     s.shades.forEach((h, i) => { h.x = h.prevX = this.level.shades![i].x; h.hunting = false; });
     s.chase = { active: false, x: at.x - 60 };
+    s.traps.forEach((t) => { t.t = 0; t.lift = t.kind === 'rock' ? T.rockHeight : 0; });
     s.dead = false;
     this.events.emit('respawn');
   }

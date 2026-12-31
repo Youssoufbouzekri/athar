@@ -40,6 +40,14 @@ export interface LeverDef { id: string; x: number; y: number; movers?: string[];
 /** Ground that gives way shortly after someone steps on it. */
 export interface CrumbleDef { id: string; x0: number; x1: number; top: number; delay: number }
 
+/**
+ * Sudden dangers. `jaws` snap when trodden on. A `saw` rises and sinks through a slot.
+ * A `rock` hangs overhead and drops once Athar comes close from the left.
+ */
+export type TrapKind = 'jaws' | 'saw' | 'rock';
+export interface TrapDef { id: string; kind: TrapKind; x: number; y: number }
+/** `t` counts from the moment it was set off. `lift` is a saw's or a rock's height above the floor. */
+export interface TrapState { id: string; kind: TrapKind; t: number; lift: number }
 export type PropKind = 'hook' | 'bed' | 'coat' | 'cart' | 'statue' | 'deadLantern' | 'footprints' | 'fallenTree' | 'bones' | 'pillar' | 'carve-light' | 'carve-climb' | 'carve-two' | 'carve-stone' | 'carve-lamp' | 'carve-night' | 'carve-lost' | 'carve-ring';
 /** Scenery that tells the story. Never solid. */
 export interface PropDef { kind: PropKind; x: number; y: number; z?: number; s?: number; flip?: boolean }
@@ -67,6 +75,7 @@ export interface LevelDef {
   levers?: LeverDef[];
   crumbles?: CrumbleDef[];
   props?: PropDef[];
+  traps?: TrapDef[];
   /** The lantern begins on the ground here. */
   lanternStart?: { x: number; y: number };
   /** The last level closes with a scene at this ring. */
@@ -137,6 +146,7 @@ export interface SimState {
   plates: PlateState[];
   gates: GateState[];
   shades: ShadeState[];
+  traps: TrapState[];
   chase: { active: boolean; x: number };
   embers: boolean[];
   checkpoint: number;

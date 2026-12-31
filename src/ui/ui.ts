@@ -1,11 +1,13 @@
+import type { EventBus, GameEvents } from '../core/events';
 import { isOpen, type Progress } from '../core/progress';
 import type { LevelDef, SimState } from '../sim/types';
+import { Coach } from './coach';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export type Screen = 'title' | 'play' | 'pause' | 'end' | 'finale';
 
 interface Actions {
-  play(level: number): void; look(level: number): void; openAll(): void; resume(): void; pause(): void; retry(): void; restart(): void; next(): void; menu(): void; mute(): boolean; help(): void;
+  play(level: number): void; look(level: number): void; openAll(): void; resume(): void; pause(): void; retry(): void; restart(): void; next(): void; menu(): void; mute(): boolean; help(): void; practice(): void; skip(): void;
 }
 
 /** Menus, hints and fades. Plain DOM over the canvas. */
@@ -22,8 +24,12 @@ export class UI {
   private progress!: Progress;
   private isReady = false;
   private lookTimer = 0;
+  private coach: Coach;
 
-  constructor(private readonly levels: LevelDef[], private readonly on: Actions) {
+  constructor(private readonly levels: LevelDef[], private readonly on: Actions, events: EventBus<GameEvents>) {
+    this.coach = new Coach(events, (el, text) => this.write(el, text), this.touch);
+    $('howto').onclick = on.practice;
+    $('skip').onclick = on.skip;
     document.body.classList.toggle('touch', this.touch);
     $('start').onclick = () => on.play(this.chosen);
     $('all').onclick = () => { on.openAll(); this.menu(this.progress, true, this.chosen); };
@@ -106,6 +112,7 @@ export class UI {
     const start = $<HTMLButtonElement>('start'), fresh = !Object.keys(this.progress.done).length && !this.progress.last;
     start.disabled = !this.isReady;
     start.textContent = !this.isReady ? 'Waking…' : fresh && !i ? 'Begin' : i === this.progress.last && !d ? 'Continue' : d ? 'Play again' : 'Play';
+    $('howto').hidden = !this.isReady;
     this.mark();
   }
 
@@ -124,13 +131,15 @@ export class UI {
     $('menu3').focus({ preventScroll: true });
   }
 
+  /** `index` is below zero for the quick start. */
   setLevel(level: LevelDef, index: number) {
+    this.coach.reset(index < 0);
     this.level = level;
     this.waited.clear();
     this.hint = '';
     this.helpFor = 0;
     $('hint').classList.remove('on');
-    $('cardName').textContent = index ? `${index}. ${level.name}` : level.name;
+    $('cardName').textContent = index > 0 ? `${index}. ${level.name}` : level.name;
     $('cardIntro').textContent = level.intro;
   }
 
@@ -178,6 +187,7 @@ export class UI {
   }
 
   update(s: SimState, dt: number) {
+    this.coach.update(s);
     let text = '';
     this.helpFor -= dt;
     this.level.hints.forEach((h, i) => {

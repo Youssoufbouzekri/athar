@@ -1,7 +1,5 @@
 import type { LevelDef } from '../sim/types';
-import { block, cliff, curb, hung, log, plank, rock, ruin, stone, swing } from './parts';
-
-const RECALL = { text: 'Press [E] to call the lantern back.', touch: 'Tap [Lantern] to call it back.' };
+import { block, cliff, curb, hung, log, plank, rock, ruin, stone, swing, trap } from './parts';
 
 /** Tutorial. One idea at a time, each one needed to go on. */
 const firstLight: LevelDef = {
@@ -18,23 +16,12 @@ const firstLight: LevelDef = {
   checkpoints: [{ x: 0, y: 0 }, { x: 28, y: 0 }, { x: 47, y: 0 }, { x: 62, y: 4 }, { x: 91, y: 4 }, { x: 107, y: 9.4 }],
   marks: [{ x: 52.1, y: 0 }],
   hints: [
-    { x0: -5, x1: 5, text: '[A] [D] to walk', touch: 'Use the arrows to walk' },
-    { x0: 1.2, x1: 26, when: 'placed', text: 'Pick up the lantern with [E]', touch: 'Pick up the lantern: tap [Lantern]' },
-    { x0: 5, x1: 16, when: 'held', text: '[Space] to jump. Hold it to jump higher.', touch: 'Tap [Jump]. Hold it to jump higher.' },
-    { x0: 16, x1: 26, when: 'held', text: 'Hold [Shift] to run, then jump the gap', touch: 'Keep holding the arrow to run, then jump the gap' },
-    { x0: 27, x1: 31.6, text: 'Too high to jump. Jump at it and keep moving toward it: he will catch the edge.' },
-    { x0: 33.4, x1: 45, text: 'Too wide to jump. Run, jump, then press [Space] again to dash.', touch: 'Too wide to jump. Run, tap [Jump], then tap it again in the air.' },
-    { x0: 45, x1: 50, when: 'held', text: 'Stones with an amber ring cast shadows you can stand on.' },
-    { x0: 50, x1: 60.5, when: 'held', text: 'Stand on the glowing mark. The dotted line is where a ledge will form. Press [E].', touch: 'Stand on the glowing mark. The dotted line is where a ledge will form. Tap [Lantern].' },
-    { x0: 45, x1: 60.4, when: 'placed', text: 'The shadow is solid. Climb the stone, then the shadow, then the terrace.' },
-    { x0: 60.5, x1: 68, when: 'placed', ...RECALL },
-    { x0: 62, x1: 69, when: 'held', text: 'Light far from the stone throws the shadow far. Light close by keeps it near.' },
-    { x0: 69, x1: 78, when: 'held', text: 'No mark this time. Walk back and forth and watch the dotted line move.' },
-    { x0: 69, x1: 78, when: 'held', delay: 16, text: 'Aim for the middle of the pit, then press [E].', touch: 'Aim for the middle of the pit, then tap [Lantern].' },
-    { x0: 64, x1: 88, when: 'placed', text: 'Climb the stone, jump to the shadow, then leap across.' },
-    { x0: 89, x1: 93, when: 'placed', ...RECALL },
-    { x0: 92, x1: 105, when: 'held', text: 'The last step. Use everything: light, shadow, and your hands.' },
-    { x0: 105, x1: 130, when: 'placed', ...RECALL },
+    { x0: -5, x1: 5, delay: 6, text: '[A] [D] to walk', touch: 'Use the arrows to walk' },
+    { x0: 1.2, x1: 26, when: 'placed', delay: 4, text: 'Pick up the lantern with [E]', touch: 'Pick up the lantern: tap [Lantern]' },
+    { x0: 27, x1: 31.6, delay: 7, text: 'Jump at it and keep moving toward it: he will catch the edge.' },
+    { x0: 33.4, x1: 45, delay: 6, text: 'Run, jump, then [Space] again to dash.', touch: 'Hold the arrow, then tap [Jump] twice.' },
+    { x0: 45, x1: 60.4, when: 'held', delay: 6, text: 'Stand on the glowing mark and press [E].', touch: 'Stand on the glowing mark and tap [Lantern].' },
+    { x0: 64, x1: 88, when: 'held', delay: 16, text: 'Watch the dotted line. Set the light where the ledge helps.' },
   ],
   help: [
     { x0: -20, x1: 26, text: 'Go right. Hold [Shift] to run and [Space] to jump the gap.' },
@@ -60,6 +47,7 @@ const ashWood: LevelDef = {
   movables: [block(51.5, 0, 'lantern'), block(90.5, HIGH, 'lantern'), block(141, HIGH, 'lantern')],
   levers: [{ id: 'wl', x: 119, y: HIGH + 4.6, gates: ['wg'] }],
   gates: [{ id: 'wg', x: 150, y: HIGH, w: 0.7, h: 4.6 }],
+  traps: [trap('jaws', 31), trap('saw', 81, HIGH), trap('rock', 156, HIGH)],
   walls: [{ x0: 47, x1: 74, top: 8.6 }, { x0: 86, x1: 147, top: 13.4 }],
   props: [
     { kind: 'fallenTree', x: 31.5, y: 0 }, { kind: 'cart', x: 16.5, y: 0, z: -2.6 }, { kind: 'carve-stone', x: 57, y: 4.6 }, { kind: 'coat', x: 81, y: HIGH, z: -1.8 },
@@ -68,13 +56,10 @@ const ashWood: LevelDef = {
   embers: [{ x: 13, y: 2.7 }, { x: 66, y: 4.9 }, { x: 108.4, y: HIGH + 5.2 }],
   checkpoints: [{ x: 0, y: 0 }, { x: 26, y: 0 }, { x: 44.5, y: 0 }, { x: 73, y: HIGH }, { x: 84, y: HIGH }, { x: 124.5, y: HIGH }, { x: 152, y: HIGH }],
   hints: [
-    { x0: 47, x1: 53, when: 'held', text: 'Walk into the block to push it' },
-    { x0: 53, x1: 70, when: 'held', text: 'Push it to the curb, then light it from behind' },
-    { x0: 70.5, x1: 82, when: 'placed', ...RECALL },
-    { x0: 86, x1: 100, when: 'held', text: 'One light, two stones, two shadows' },
-    { x0: 122.5, x1: 129, when: 'placed', ...RECALL },
-    { x0: 133, x1: 150, when: 'held', delay: 6, text: 'The gate has no plate. Something above the path must open it.' },
-    { x0: 117, x1: 122, text: '[E] to pull the lever', touch: 'Tap [Lantern] to pull the lever' },
+    { x0: 47, x1: 70, when: 'held', delay: 25, text: 'Push it to the curb, then light it from behind' },
+    { x0: 86, x1: 100, when: 'held', delay: 25, text: 'One light, two stones, two shadows' },
+    { x0: 117, x1: 122, delay: 4, text: '[E] to pull the lever', touch: 'Tap [Lantern] to pull the lever' },
+    { x0: 133, x1: 150, when: 'held', delay: 20, text: 'The gate has no plate. Something above the path must open it.' },
   ],
   help: [
     { x0: -20, x1: 42, text: 'Run and jump the gaps with [Shift] and [Space].' },
@@ -95,6 +80,7 @@ const quarry: LevelDef = {
   movers: [swing(30, 1.1, 3.5, 2.4, 7), swing(63, 7.2, 7.2, 2.4, 10, { dx: 4.5, phase: 0.6 }), swing(92, 6.9, 8.4, 2.4, 6), swing(97, 6.9, 8.4, 2.4, 6, { phase: 0.5 }), swing(133.5, 7.2, 7.2, 2.4, 7, { dx: 5, phase: 0.25 })],
   stopped: ['swing133.5'],
   levers: [{ id: 'crane', x: 122.5, y: 6, movers: ['swing133.5'] }],
+  traps: [trap('rock', 79.5, 6), trap('jaws', 165.5, 14.1)],
   walls: [{ x0: 22, x1: 44, top: 10 }, { x0: 53, x1: 112, top: 13.5 }, { x0: 118, x1: 150, top: 14.5 }],
   props: [
     { kind: 'cart', x: 3.5, y: 0, z: -2.8 }, { kind: 'cart', x: 49.5, y: 6, z: -2.6, flip: true }, { kind: 'carve-climb', x: 25, y: 3.4 }, { kind: 'coat', x: 43, y: 6, z: -1.8 }, { kind: 'carve-stone', x: 78, y: 9.6 },
@@ -103,16 +89,9 @@ const quarry: LevelDef = {
   embers: [{ x: 7, y: 2.7 }, { x: 65.5, y: 9.4 }, { x: 98.6, y: 11 }],
   checkpoints: [{ x: 0, y: 0 }, { x: 20.5, y: 0 }, { x: 39.5, y: 6 }, { x: 53, y: 6 }, { x: 75, y: 6 }, { x: 109, y: 6 }, { x: 145, y: 6 }, { x: 161, y: 14.1 }],
   hints: [
-    { x0: 20, x1: 37, when: 'held', text: 'Set the lantern down and ride the shadow up' },
-    { x0: 20, x1: 37, when: 'placed', text: 'Step on when it is low, jump off when it is high' },
-    { x0: 37.5, x1: 50, when: 'placed', ...RECALL },
-    { x0: 53, x1: 58, when: 'held', text: 'This one travels. Set the light near the edge.' },
-    { x0: 73, x1: 84, when: 'placed', ...RECALL },
-    { x0: 107, x1: 114, when: 'placed', ...RECALL },
-    { x0: 118, x1: 121.4, text: 'The lever starts the crane, and stops it' },
-    { x0: 121.4, x1: 123.6, text: '[E] to pull the lever', touch: 'Tap [Lantern] to pull the lever' },
-    { x0: 123.6, x1: 128, when: 'held', text: 'A stone can be stopped where you need it' },
-    { x0: 143, x1: 149, when: 'placed', ...RECALL },
+    { x0: 20, x1: 37, when: 'placed', delay: 15, text: 'Step on when it is low, jump off when it is high' },
+    { x0: 121.4, x1: 123.6, delay: 4, text: '[E] to pull the lever', touch: 'Tap [Lantern] to pull the lever' },
+    { x0: 123.6, x1: 128, when: 'held', delay: 20, text: 'A stone can be stopped where you need it' },
   ],
   help: [
     { x0: -20, x1: 19, text: 'Run right and jump the gap.' },
@@ -135,6 +114,7 @@ const lampHouse: LevelDef = {
   lamps: [{ id: 'mid', x: 41, y: 0, z: 1.8 }, { id: 'high', x: 66, y: 2.2, z: 1.8 }, { id: 'flood', x: 114, y: 8.2, z: 1.8, wash: 4 }, { id: 'swing', x: 142, y: 6.05, z: 1.8, always: true, dx: 3.2, period: 8 }],
   plates: [{ id: 'p1', x: 18, y: 0, w: 1.4, gates: ['g1'] }, { id: 'p2', x: 30, y: 0, w: 1.4, lamps: ['mid'], hold: 4.6 }, { id: 'p3', x: 61, y: 0, w: 1.4, lamps: ['high'] }, { id: 'p4', x: 99.6, y: 6, w: 1.4, lamps: ['flood'] }],
   gates: [{ id: 'g1', x: 24, y: 0, w: 0.7, h: 3.6 }],
+  traps: [trap('rock', 93.5, 6), trap('saw', 158, 6)],
   walls: [{ x0: 27, x1: 53, top: 7 }, { x0: 58, x1: 85, top: 10.5 }, { x0: 102, x1: 154, top: 13.6 }],
   props: [
     { kind: 'pillar', x: -4, y: 0, z: -3, s: 1.4 }, { kind: 'hook', x: 4.6, y: 2.4 }, { kind: 'hook', x: 5.6, y: 2.4 }, { kind: 'coat', x: 6.6, y: 0, z: -1.8 }, { kind: 'bed', x: 14.4, y: 0, z: -2.4 },
@@ -144,15 +124,10 @@ const lampHouse: LevelDef = {
   embers: [{ x: 3, y: 2.3 }, { x: 41.2, y: 3 }, { x: 84.7, y: 8.3 }],
   checkpoints: [{ x: 0, y: 0 }, { x: 26.5, y: 0 }, { x: 51.5, y: 0 }, { x: 74, y: 6 }, { x: 90, y: 6 }, { x: 124, y: 6 }, { x: 152, y: 6 }],
   hints: [
-    { x0: 14, x1: 23.5, text: 'The plate opens the gate, but only while something heavy is on it' },
-    { x0: 26, x1: 29, text: 'This plate lights the lamp for a few seconds. Then run.' },
-    { x0: 51, x1: 60, when: 'held', text: 'Weigh the plate down with the block to keep the lamp lit' },
-    { x0: 62, x1: 72, when: 'held', text: 'Your lantern makes the first step. The lamp makes the second.' },
-    { x0: 72, x1: 81, when: 'placed', ...RECALL },
-    { x0: 98, x1: 109.6, when: 'held', delay: 4, text: 'A stronger light washes your shadow away' },
-    { x0: 104, x1: 109.6, when: 'placed', delay: 3, text: 'If no ledge forms, another light is too strong. What keeps it burning?' },
-    { x0: 122, x1: 134, when: 'placed', ...RECALL },
-    { x0: 126, x1: 134, when: 'held', text: 'When the light swings, the shadow swings the other way' },
+    { x0: 14, x1: 23.5, delay: 20, text: 'The plate needs something heavy to stay down' },
+    { x0: 26, x1: 29, delay: 10, text: 'This plate lights the lamp for a few seconds' },
+    { x0: 98, x1: 109.6, when: 'placed', delay: 20, text: 'Another light is too strong. What keeps it burning?' },
+    { x0: 126, x1: 134, when: 'held', delay: 20, text: 'When the light swings, the shadow swings the other way' },
   ],
   help: [
     { x0: -20, x1: 26, text: 'Push the block onto the plate. The gate stays open.' },
@@ -182,6 +157,7 @@ const hollow: LevelDef = {
   ],
   plates: [{ id: 'weigh', x: 72.6, y: 0, w: 1.6, gates: ['hg'] }],
   gates: [{ id: 'hg', x: 84.4, y: 0, w: 0.7, h: 4.9 }],
+  traps: [trap('jaws', 8.6), trap('rock', 120, 5.2)],
   walls: [{ x0: 38, x1: 61, top: 7.5 }, { x0: 92, x1: 117, top: 9.2 }],
   props: [
     { kind: 'bones', x: 9, y: 0, z: -3 }, { kind: 'coat', x: 22, y: 0, z: -2 }, { kind: 'carve-lost', x: 41.4, y: 3.6 }, { kind: 'deadLantern', x: 31, y: 0 }, { kind: 'bones', x: 66, y: 0, z: -4.4, flip: true },
@@ -190,13 +166,9 @@ const hollow: LevelDef = {
   embers: [{ x: 26.4, y: 2.4 }, { x: 51, y: 5 }, { x: 107.6, y: 5 }],
   checkpoints: [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 58.4, y: 0 }, { x: 86, y: 0 }, { x: 115, y: 5.2 }],
   hints: [
-    { x0: 7, x1: 24, text: 'They fear the light. Keep the lantern in your hand and walk on.' },
-    { x0: 38, x1: 46, when: 'held', text: 'When you set it down, stay in its light or climb out of reach' },
-    { x0: 46.2, x1: 62, when: 'placed', text: 'Call it back before you land. Press [E]!', touch: 'Call it back before you land. Tap [Lantern]!' },
-    { x0: 62, x1: 84, when: 'held', text: 'This one does not fear the light. It follows it.' },
-    { x0: 61, x1: 84, when: 'placed', delay: 5, text: 'It is heavy. The plate needs something heavy.' },
-    { x0: 84.8, x1: 92, when: 'placed', text: 'Press [E]!', touch: 'Tap [Lantern]!' },
-    { x0: 112.5, x1: 138, when: 'placed', ...RECALL },
+    { x0: 7, x1: 24, delay: 2, text: 'They fear the light' },
+    { x0: 46.2, x1: 62, when: 'placed', text: 'Call it back before you land: [E]', touch: 'Call it back before you land: [Lantern]' },
+    { x0: 62, x1: 84, when: 'held', delay: 12, text: 'This one does not fear the light. It follows it.' },
   ],
   help: [
     { x0: -20, x1: 28, text: 'Hold the lantern and walk right. They back away.' },
@@ -234,10 +206,8 @@ const lastLight: LevelDef = {
   embers: [{ x: 32, y: 2.6 }, { x: 71, y: 3.4 }, { x: 124, y: 10.4 }],
   checkpoints: [{ x: 0, y: 0 }, { x: 43.2, y: 1.2 }, { x: 81, y: 0 }, { x: 100.4, y: 0 }, { x: 130, y: 8 }],
   hints: [
-    { x0: 2, x1: 14, text: 'Something is behind you. Hold [Shift] and do not stop.', touch: 'Something is behind you. Keep holding the arrow and do not stop.' },
-    { x0: 86, x1: 98, text: 'Jump, then [Space] again!', touch: 'Tap [Jump] twice!' },
-    { x0: 104, x1: 127, when: 'held', text: 'Everything you know: push, light, climb, ride' },
-    { x0: 127.5, x1: 154, when: 'placed', ...RECALL },
+    { x0: 2, x1: 14, text: 'Run.' },
+    { x0: 86, x1: 98, delay: 1.5, text: 'Press [Space] twice', touch: 'Tap [Jump] twice' },
   ],
   help: [
     { x0: -20, x1: 98, text: 'Hold [Shift] the whole way. Jump late, at the very edge. Press [Space] twice to dash over the last gap.' },

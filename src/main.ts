@@ -5,6 +5,7 @@ import { FixedLoop } from './core/loop';
 import { loadProgress, saveProgress } from './core/progress';
 import { Input } from './input/input';
 import { LEVELS } from './levels';
+import { PRACTICE } from './levels/practice';
 import { GameView } from './render/view';
 import { GameSim, initPhysics } from './sim/sim';
 import { UI } from './ui/ui';
@@ -18,11 +19,21 @@ async function boot() {
   const progress = loadProgress();
   const hot = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
   let sim: GameSim;
+  /** Below zero is the quick start, which is not a chapter. */
   let index = 0;
+  const levelAt = (i: number) => (i < 0 ? PRACTICE : LEVELS[i]);
   let playing = false;
 
   const ui = new UI(LEVELS, {
-    play: (i) => { if (index !== i || sim.state.time > 0) open(i); play(); ui.card(); },
+    play: (i) => {
+      // A new player tries the controls before the first chapter.
+      if (i === 0 && !progress.trained && !Object.keys(progress.done).length) i = -1;
+      if (index !== i || sim.state.time > 0) open(i);
+      play();
+      ui.card();
+    },
+    practice: () => { open(-1); play(); ui.card(); },
+    skip: () => { trained(); go(0); },
     look: (i) => { ui.fade(true); setTimeout(() => { if (ui.chosen === i && document.body.dataset.screen === 'title') open(i); else ui.fade(false); }, 200); },
     openAll: () => { progress.all = true; saveProgress(progress); },
     resume: () => play(),
@@ -33,7 +44,7 @@ async function boot() {
     menu: () => { open(progress.last); ui.white(false); ui.menu(progress, true); ui.show('title'); },
     mute: () => { audio.setMuted(!audio.muted); return audio.muted; },
     help: () => { ui.help(sim.state.player.x); play(); },
-  });
+  }, events);
   ui.menu(progress, false);
   ui.show('title');
 
@@ -44,13 +55,19 @@ async function boot() {
   function open(i: number, checkpoint = 0) {
     index = i;
     sim?.dispose();
-    sim = new GameSim(LEVELS[i], events, checkpoint);
-    view.load(LEVELS[i]);
-    ui.setLevel(LEVELS[i], i);
+    const level = levelAt(i);
+    sim = new GameSim(level, events, checkpoint);
+    view.load(level);
+    ui.setLevel(level, i);
     ui.caption('');
-    audio.setPlace(LEVELS[i]);
+    audio.setPlace(level);
     ui.fade(false);
   }
+  function trained() {
+    progress.trained = true;
+    saveProgress(progress);
+  }
+
   /** Changes level behind a fade. */
   function go(i: number) {
     ui.fade(true);
@@ -67,7 +84,7 @@ async function boot() {
   function reset(checkpoint: number) {
     const embers = checkpoint ? sim.state.embers : undefined;
     sim.dispose();
-    sim = new GameSim(LEVELS[index], events, checkpoint, embers);
+    sim = new GameSim(levelAt(index), events, checkpoint, embers);
     ui.fade(false);
     view.cut();
   }
@@ -86,9 +103,10 @@ async function boot() {
   });
   view.onFlash = () => { if (playing) audio.thunder(); };
   events.on('finish', () => {
-    const done = sim, i = index, last = !!LEVELS[i].ending;
+    const done = sim, i = index, last = !!levelAt(i).ending;
     setTimeout(() => {
       if (sim !== done) return;
+      if (i < 0) { trained(); go(0); return; }
       playing = input.enabled = false;
       const embers = done.state.embers.filter(Boolean).length, before = progress.done[i];
       progress.done[i] = { embers: Math.max(embers, before?.embers ?? 0), time: Math.min(done.state.time, before?.time ?? Infinity) };
@@ -110,9 +128,13 @@ async function boot() {
   });
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  for (const [id, action] of [['tLeft', 'left'], ['tRight', 'right'], ['tJump', 'jump'], ['tUse', 'interact'], ['tDash', 'dash']] as const) {
-    input.bindButton(document.getElementById(id)!, action);
-  }
+  const el = (id: string) => document.getElementById(id)!;
+  input.bindPad(el('pad'), el('tLeft'), el('tRight'));
+  input.bindButton(el('tJump'), 'jump');
+  input.bindButton(el('tUse'), 'interact');
+  // A phone held upright is too narrow for the puzzles: wait until it is turned.
+  const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  upright.addEventListener('change', () => { if (upright.matches) pause(); });
 
   const loop = new FixedLoop(
     (dt) => sim.step(dt, input.read()),

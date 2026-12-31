@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Athar</title>
 <meta name="claude:search" content="Athar, a dark atmospheric 2.5D puzzle-platformer game in 3D with a tutorial and five levels. A hooded child runs, jumps and dashes, pushes, climbs ledges, sets down an amber lantern, and stands on the solid shadows it casts, through an ash forest, a quarry, a rainy lamp house, a hollow with creatures and a burning chase. Keyboard side-scroller built with Three.js, with a chapter road, climbing, checkpoints and sound.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400;500&display=swap">
 <link rel="stylesheet" href="/src/ui/style.css">
@@ -15,9 +15,11 @@
 <p id="hint" role="status"></p>
 <button id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
 <div id="touch">
-  <div><button id="tLeft" aria-label="Left">←</button><button id="tRight" aria-label="Right">→</button></div>
-  <div><button id="tUse">Lantern</button><button id="tDash">Dash</button><button id="tJump">Jump</button></div>
+  <div id="pad"><button id="tLeft" aria-label="Left">←</button><button id="tRight" aria-label="Right">→</button></div>
+  <div><button id="tUse">Lantern</button><button id="tJump">Jump</button></div>
 </div>
+<div id="coach" hidden><small></small><p role="status"></p><button id="skip">Skip</button></div>
+<div id="rotate"><span aria-hidden="true"></span><p>Turn your device sideways to play</p></div>
 <div id="card" aria-live="polite"><h2 id="cardName"></h2><p id="cardIntro"></p></div>
 <p id="caption" role="status"></p>
 <section id="title">
@@ -29,7 +31,7 @@
     <h2 id="chapName"></h2>
     <p id="chapLine"></p>
     <p id="chapEmbers"></p>
-    <button id="start" disabled>Waking…</button>
+    <div id="go"><button id="start" disabled>Waking…</button><button id="howto">Quick start</button></div>
     <p id="note"></p>
   </div>
   <nav aria-label="Chapters">

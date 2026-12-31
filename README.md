@@ -12,7 +12,12 @@ npm run build    # type-checks and writes dist/
 ## Controls
 A/D or arrows walk, Shift run, Space jump, Space again in the air (or F or Q) to dash, E lantern and levers, H help, R retry, Esc or P pause.
 
-On touch screens, hold an arrow to run (a short tap walks) and tap Jump twice to dash.
+On touch screens, hold an arrow to run (a short tap walks) and tap Jump twice to dash. Slide between the arrows to turn. Phones and tablets are played sideways.
+
+A new player starts with a short quick start (`src/levels/practice.ts`, steps in `src/ui/coach.ts`), which can be skipped or replayed from the title screen.
+
+## Traps
+Jaws snap when trodden on, so jump them. Saws rise and sink, so jump them or wait. A rock drops as you come close, so run under it or wait. Each is one `trap()` line in a level.
 
 ## Chapters
 | | Place | Idea |

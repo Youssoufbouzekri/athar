@@ -54,4 +54,11 @@ export const TUNING = {
   shadeRoam: 1.1,
   /** Mourners are slow and drawn to the lantern. */
   mourner: 1.55,
+  /** A saw's full cycle, in seconds, and how high it comes out. */
+  sawPeriod: 2.6,
+  sawLift: 0.45,
+  /** A rock is set off this far ahead, trembles, then falls from this height. */
+  rockReach: 3.8,
+  rockWarn: 0.5,
+  rockHeight: 5,
 } as const;

@@ -44,11 +44,27 @@ export class Input {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
-      if (!this.enabled) return;
-      this.press(action);
-      if (action === 'left' || action === 'right') this.touched.set(action, performance.now());
+      if (this.enabled) this.press(action);
     });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, () => { this.release(action); this.touched.delete(action); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, () => this.release(action));
+  }
+
+  /** Two arrows as one pad, so a thumb can slide across to turn without lifting. */
+  bindPad(pad: HTMLElement, left: HTMLElement, right: HTMLElement) {
+    let finger = -1, held: Action | null = null;
+    const set = (next: Action | null) => {
+      if (next === held) return;
+      if (held) { this.release(held); this.touched.delete(held); }
+      held = next;
+      left.classList.toggle('on', next === 'left');
+      right.classList.toggle('on', next === 'right');
+      if (next && this.enabled) { this.press(next); this.touched.set(next, performance.now()); }
+    };
+    const side = (x: number): Action => (x < (left.getBoundingClientRect().right + right.getBoundingClientRect().left) / 2 ? 'left' : 'right');
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); finger = e.pointerId; pad.setPointerCapture(finger); held = null; set(side(e.clientX)); });
+    pad.addEventListener('pointermove', (e) => { if (e.pointerId === finger) set(side(e.clientX)); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, (e) => { if ((e as PointerEvent).pointerId === finger) { set(null); finger = -1; } });
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   read(): SimInput {
