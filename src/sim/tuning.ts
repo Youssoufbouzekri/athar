@@ -49,9 +49,9 @@ export const TUNING = {
   heldLight: 3.2,
   placedLight: 3.9,
   lampLight: 4.2,
-  shadeHunt: 4.9,
-  shadeFlee: 4.2,
-  shadeRoam: 1.1,
+  shadeHunt: 5.8,
+  shadeFlee: 5.6,
+  shadeRoam: 2.1,
   /** Mourners are slow and drawn to the lantern. */
   mourner: 1.55,
   /** A saw's full cycle, in seconds, and how high it comes out. */
